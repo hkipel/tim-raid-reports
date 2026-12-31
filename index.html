@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hyjal raid reports</title>
+<meta name="description" content="Paste a Warcraft Logs link and get five shareable raid report images for Hyjal Summit.">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Hyjal raid reports</h1>
+    <p>Paste a Warcraft Logs link and get five images to share: awards, avoidable damage, boss debuffs, the raid leader’s report and the wall of shame.</p>
+    <form id="form" novalidate>
+      <label for="link">Warcraft Logs link</label>
+      <div class="field">
+        <input id="link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://forever.warcraftlogs.com/reports/…">
+        <button id="go" type="submit">Make the report</button>
+      </div>
+      <p id="hint" class="hint"></p>
+    </form>
+    <p class="account"><span id="quota"></span> <button id="out" class="text" hidden>Sign out</button> <button id="example" class="text">See an example</button></p>
+  </div>
+</header>
+<main class="wrap">
+  <section id="setup" class="panel" hidden>
+    <h2>One-time setup</h2>
+    <p>This site needs a free Warcraft Logs client ID before anyone can sign in.</p>
+    <ol>
+      <li>Open the <a href="https://forever.warcraftlogs.com/api/clients/" target="_blank" rel="noopener">Warcraft Logs client page</a> and choose Create Client.</li>
+      <li>Give it a name, such as Hyjal raid reports.</li>
+      <li>Paste this as the redirect URL: <span class="copyable"><code id="redirect"></code> <button id="copyredirect" type="button" class="small">Copy</button></span></li>
+      <li>Tick Public Client, then create it.</li>
+      <li>Copy the client ID it gives you into <code>config.js</code>, between the quotes on the <code>CLIENT_ID</code> line, and upload that file again.</li>
+    </ol>
+    <form id="tryform"><label for="tryid">Or try an ID in this browser first</label>
+      <div class="field"><input id="tryid" type="text" autocomplete="off" spellcheck="false"><button type="submit">Use this ID</button></div></form>
+  </section>
+  <section id="error" class="panel bad" role="alert" hidden><h2 id="etitle"></h2><p id="etext"></p><p id="eclock" class="clock" hidden></p></section>
+  <section id="progress" class="panel" aria-live="polite" hidden><h2>Reading the log</h2><ol id="steps"></ol></section>
+  <section id="result" hidden>
+    <div class="top"><div><h2 id="rtitle"></h2><p id="rsub"></p></div><div class="buttons"><button id="all" type="button">Download all five</button><button id="tune" type="button" class="quiet" aria-expanded="false" aria-controls="tuner">Adjust</button></div></div>
+    <form id="tuner" class="panel" hidden>
+      <div id="wipes"></div>
+      <h3>Roles</h3><p>Tanks are left out of avoidable damage and Barkskin. Healers are left out of boss damage.</p>
+      <div id="roles"></div>
+      <button type="submit">Update the images</button>
+    </form>
+    <nav id="jump" aria-label="Images"></nav>
+    <div id="images"></div>
+  </section>
+  <section id="recent" hidden><h2>Reports on this device</h2><ul id="list"></ul></section>
+</main>
+<footer class="wrap"><p>Data from <a href="https://forever.warcraftlogs.com" target="_blank" rel="noopener">Warcraft Logs</a>. Original artwork. Not affiliated with Warcraft Logs or Blizzard Entertainment.</p></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
