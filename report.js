@@ -233,11 +233,15 @@ export function build(raw, roles = {}) {
   const add = (k, id, from, to) => (((bands[k] ??= {})[id] ??= []).push([from, to]));
   for (const [alias, t] of Object.entries(raw.debuffs)) for (const u of table(t)) for (const b of u.bands ?? []) add(alias.split("_")[0], u.id, b.startTime, b.endTime);
   const five = new Map();                                   // Sunder counts only while it has five stacks
-  for (const e of raw.sunder) {
-    const key = `${e.fight}:${e.targetID}:${e.targetInstance ?? 0}`;
-    if (e.type === "applydebuffstack" && e.stack >= 5) { if (!five.has(key)) five.set(key, e.timestamp); }
-    else if (e.type === "removedebuff" || e.type === "applydebuff" || (e.type === "removedebuffstack" && e.stack < 5)) { if (five.has(key)) { add("S5", e.targetID, five.get(key), e.timestamp); five.delete(key); } }
-  }
+  const pile = (e) => `${e.fight}:${e.targetID}:${e.targetInstance ?? 0}`, steps = raw.sunder.filter((e) => /^(apply|remove)debuff/.test(e.type));
+  steps.forEach((e, i) => {
+    const key = pile(e);
+    if (e.type === "applydebuffstack" && e.stack >= 5) { if (!five.has(key)) five.set(key, e.timestamp); return; }
+    // The log sometimes writes a plain "applied" while the stack is still up. It is only a restart if the count then climbs from the bottom again.
+    if (e.type === "applydebuff") { const next = steps.slice(i + 1).find((x) => pile(x) === key); if (next?.type !== "applydebuffstack" || next.stack >= 5) return; }
+    else if (e.type !== "removedebuff" && !(e.type === "removedebuffstack" && e.stack < 5)) return;
+    if (five.has(key)) { add("S5", e.targetID, five.get(key), e.timestamp); five.delete(key); }
+  });
   for (const [key, from] of five) { const [f, id] = key.split(":").map(Number); add("S5", id, from, raw.kills.find((x) => x.id === f).endTime); }
   const actor = new Map(raw.meta.masterData.npcs.map((n) => [n.id, n])), notes = [];
   const cover = raw.kills.map((f) => {
