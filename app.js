@@ -1,6 +1,7 @@
 import * as wcl from "./wcl.js";
 import { readLog, build, roster } from "./report.js";
 import { IMAGES, ready } from "./draw.js";
+import { raidOf } from "./raids.js";
 
 const $ = (id) => document.getElementById(id);
 const show = (id, on = true) => { $(id).hidden = !on; };
@@ -19,7 +20,7 @@ function saved() {
   const all = Object.values(keep.get("reports", {})).sort((a, b) => b.day.localeCompare(a.day));
   show("recent", all.length > 0);
   $("list").replaceChildren(...all.map((m) => el("li", {},
-    el("button", { type: "button", className: "text", textContent: m.date, onclick: () => { raw = null; present(m); } }), el("span", { textContent: `${m.guild || "No guild"}, ${m.kills} boss kill${m.kills === 1 ? "" : "s"}` }),
+    el("button", { type: "button", className: "text", textContent: m.date, onclick: () => { raw = null; present(m); } }), el("span", { textContent: `${m.guild || "No guild"}, ${m.kills} ${raidOf(m).name} boss kill${m.kills === 1 ? "" : "s"}` }),
     el("button", { type: "button", className: "text", textContent: "Remove", ariaLabel: `Remove ${m.date}`, onclick: () => { const r = keep.get("reports", {}); delete r[m.code]; keep.set("reports", r); saved(); } }))));
 }
 function remember(m) {
@@ -50,11 +51,11 @@ function fail(e) {
 }
 
 // ------------------------------------------------ making a report
-async function run(code, wipes = null, roles = {}) {
+async function run(code, wipes = null, roles = {}, raid = null) {
   if (busy) return;
   busy = true; steps = []; clearInterval(clock); $("steps").replaceChildren(); show("error", false); show("result", false); show("progress"); account();
   try {
-    raw = await readLog(code, { wipes, step }); step("Drawing the images");
+    raw = await readLog(code, { wipes, raid, step }); step("Drawing the images");
     const m = build(raw, roles); remember(m); await present(m); step();
   } catch (e) { fail(e); }
   busy = false; show("progress", false); account();
@@ -74,7 +75,7 @@ async function present(m) {
   }
   $("images").replaceChildren(...figures);
   $("jump").replaceChildren(...IMAGES.map((i) => el("a", { href: `#${i.id}`, textContent: i.title })));
-  $("rtitle").textContent = m.date; $("rsub").textContent = [m.guild, `${m.kills} Hyjal boss kill${m.kills === 1 ? "" : "s"}`, m.wipes ? `${m.wipes} wipe${m.wipes === 1 ? "" : "s"} in the awards` : ""].filter(Boolean).join(", ");
+  $("rtitle").textContent = m.date; $("rsub").textContent = [m.guild, `${m.kills} ${raidOf(m).name} boss kill${m.kills === 1 ? "" : "s"}`, m.wipes ? `${m.wipes} wipe${m.wipes === 1 ? "" : "s"} in the awards` : ""].filter(Boolean).join(", ");
   tuner(); show("error", false); show("result"); $("result").scrollIntoView({ block: "start" });
 }
 function save(url, file) { el("a", { href: url, download: file }).click(); }
@@ -86,6 +87,7 @@ function tuner() {
   const on = new Set(raw.counted.map((f) => f.id)), died = new Set(raw.diedOn), len = (f) => { const s = Math.round((f.endTime - f.startTime) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   $("wipes").replaceChildren(...(raw.pulls.length ? [el("h3", { textContent: "Wipes to count in the awards" }), el("p", { textContent: "Pulls where nobody died are treated as resets and left out." }),
     ...raw.pulls.map((f) => el("label", {}, el("input", { type: "checkbox", value: f.id, checked: on.has(f.id) }), `${f.name}, ${len(f)}${died.has(f.id) ? "" : ", nobody died"}`))] : []));
+  $("raids").replaceChildren(...(raw.raids.length > 1 ? [el("h3", { textContent: "Raid" }), ...raw.raids.map((r) => el("label", {}, el("input", { type: "radio", name: "raid", value: r.key, checked: r.key === raw.raid.key }), `${r.name}, ${r.kills} boss kill${r.kills === 1 ? "" : "s"}`))] : []));
   const roles = raw.chosen ?? {};
   $("roles").replaceChildren(...roster(raw).map((p) => { const s = el("select", { id: `role-${p.id}` }, ...[["dps", "Damage"], ["tank", "Tank"], ["healer", "Healer"]].map(([v, t]) => el("option", { value: v, textContent: t }))); s.value = roles[p.id] ?? p.role; s.dataset.was = p.role; s.dataset.id = p.id; return el("label", { htmlFor: s.id }, p.name, s); }));
 }
@@ -94,7 +96,9 @@ $("tuner").onsubmit = async (e) => {
   e.preventDefault();
   const roles = Object.fromEntries([...$("roles").querySelectorAll("select")].filter((s) => s.value !== s.dataset.was).map((s) => [s.dataset.id, s.value]));
   const wipes = [...$("wipes").querySelectorAll("input:checked")].map((i) => Number(i.value)), had = raw.counted.map((f) => f.id);
-  if (wipes.length !== had.length || wipes.some((w) => !had.includes(w))) { await run(raw.code, wipes, roles); if (raw) { raw.chosen = roles; tuner(); } return; }
+  const raid = $("raids").querySelector("input:checked")?.value ?? raw.raid.key;
+  if (raid !== raw.raid.key) return run(raw.code, null, {}, raid);
+  if (wipes.length !== had.length || wipes.some((w) => !had.includes(w))) { await run(raw.code, wipes, roles, raid); if (raw) { raw.chosen = roles; tuner(); } return; }
   raw.chosen = roles;
   try { const m = build(raw, roles); remember(m); await present(m); } catch (x) { fail(x); }
 };

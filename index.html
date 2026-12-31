@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hyjal raid reports</title>
-<meta name="description" content="Paste a Warcraft Logs link and get five shareable raid report images for Hyjal Summit.">
+<title>Raid reports</title>
+<meta name="description" content="Paste a Warcraft Logs link and get five shareable raid report images for Hyjal Summit or the Barrow Deeps.">
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
   <div class="wrap">
-    <h1>Hyjal raid reports</h1>
-    <p>Paste a Warcraft Logs link and get five images to share: awards, avoidable damage, boss debuffs, the raid leader’s report and the wall of shame.</p>
+    <h1>Raid reports</h1>
+    <p>Paste a Warcraft Logs link from Hyjal Summit or the Barrow Deeps and get five images to share: awards, avoidable damage, boss debuffs, the raid leader’s report and the wall of shame.</p>
     <form id="form" novalidate>
       <label for="link">Warcraft Logs link</label>
       <div class="field">
@@ -30,7 +30,7 @@
     <p>This site needs a free Warcraft Logs client ID before anyone can sign in.</p>
     <ol>
       <li>Open the <a href="https://forever.warcraftlogs.com/api/clients/" target="_blank" rel="noopener">Warcraft Logs client page</a> and choose Create Client.</li>
-      <li>Give it a name, such as Hyjal raid reports.</li>
+      <li>Give it a name, such as Raid reports.</li>
       <li>Paste this as the redirect URL: <span class="copyable"><code id="redirect"></code> <button id="copyredirect" type="button" class="small">Copy</button></span></li>
       <li>Tick Public Client, then create it.</li>
       <li>Copy the client ID it gives you into <code>config.js</code>, between the quotes on the <code>CLIENT_ID</code> line, and upload that file again.</li>
@@ -43,8 +43,9 @@
   <section id="result" hidden>
     <div class="top"><div><h2 id="rtitle"></h2><p id="rsub"></p></div><div class="buttons"><button id="all" type="button">Download all five</button><button id="tune" type="button" class="quiet" aria-expanded="false" aria-controls="tuner">Adjust</button></div></div>
     <form id="tuner" class="panel" hidden>
+      <div id="raids"></div>
       <div id="wipes"></div>
-      <h3>Roles</h3><p>Tanks are left out of avoidable damage and Barkskin. Healers are left out of boss damage.</p>
+      <h3>Roles</h3><p>Tanks are left out of avoidable damage and wasted attacks. Healers are left out of boss damage.</p>
       <div id="roles"></div>
       <button type="submit">Update the images</button>
     </form>
